@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حل الامتحانات بالذكاء الاصطناعي</title>
+    <style>
+        body { font-family: Tahoma, Arial, sans-serif; padding: 15px; background: #f0f2f5; margin: 0; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        button { width: 100%; background: #007bff; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 16px; margin-top: 10px; cursor: pointer; }
+        button:active { background: #0056b3; }
+        #result { margin-top: 20px; line-height: 1.6; white-space: pre-wrap; background: #f9f9f9; padding: 10px; border-radius: 8px; }
+        input[type="text"] { width: 100%; padding: 12px; box-sizing: border-box; margin-top: 15px; border: 1px solid #ccc; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h3>📸 صوّر الامتحان للحل والمناقشة</h3>
+        <input type="file" id="cameraInput" accept="image/*" capture="environment">
+        <button onclick="solveExam()">حل الامتحان الآن</button>
+
+        <div id="result">النتيجة ستظهر هنا...</div>
+
+        <div id="chatSection" style="display:none;">
+            <input type="text" id="questionInput" placeholder="اسأل عن أي خطوة غير مفهومة...">
+            <button onclick="askQuestion()" style="background:#28a745;">اسأل الذكاء الاصطناعي</button>
+        </div>
+    </div>
+
+    <script>
+        let base64Image = "";
+        let imageMimeType = "image/jpeg";
+        let conversationHistory = [];
+
+        document.getElementById('cameraInput').addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            imageMimeType = file.type || "image/jpeg";
+            const reader = new FileReader();
+            reader.onload = function() {
+                base64Image = reader.result.split(',')[1];
+            };
+            reader.readAsDataURL(file);
+        });
+
+        async function callGemini(contents) {
+            const response = await fetch("/api/gemini", {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ contents: contents })
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error?.message || "خطأ في الاتصال بالسيرفر");
+            }
+            return data.candidates[0].content.parts[0].text;
+        }
+
+        async function solveExam() {
+            if (!base64Image) return alert("من فضلك التقط صورة أو اخترها أولاً!");
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerText = "⏳ جاري قراءة الورقة وحل الأسئلة...";
+
+            conversationHistory = [{
+                role: "user",
+                parts: [
+                    { text: "استخرج الأسئلة من هذه الصورة وحلها بالتفصيل مع شرح مبسط باللغة العربية." },
+                    { inline_data: { mime_type: imageMimeType, data: base64Image } }
+                ]
+            }];
+
+            try {
+                const reply = await callGemini(conversationHistory);
+                resultDiv.innerText = reply;
+                conversationHistory.push({ role: "model", parts: [{ text: reply }] });
+                document.getElementById('chatSection').style.display = "block";
+            } catch (error) {
+                resultDiv.innerText = "❌ حدث خطأ: " + error.message;
+            }
+        }
+
+        async function askQuestion() {
+            const qInput = document.getElementById('questionInput');
+            const question = qInput.value.trim();
+            if (!question) return;
+
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerText += `\n\n🧑‍🎓 أنت: ${question}\n⏳ جاري الرد...`;
+            qInput.value = "";
+
+            conversationHistory.push({ role: "user", parts: [{ text: question }] });
+
+            try {
+                const reply = await callGemini(conversationHistory);
+                resultDiv.innerText += `\n\n🤖 المساعد:\n${reply}`;
+                conversationHistory.push({ role: "model", parts: [{ text: reply }] });
+            } catch (error) {
+                resultDiv.innerText += "\n❌ تعذر إرسال السؤال: " + error.message;
+            }
+        }
+    </script>
+</body>
+</html>
