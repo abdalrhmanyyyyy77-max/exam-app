@@ -6,25 +6,64 @@
     <title>حل الامتحانات بالذكاء الاصطناعي</title>
     <link rel="manifest" href="/manifest.json">
     <style>
-        body { font-family: Tahoma, Arial, sans-serif; padding: 15px; background: #f0f2f5; margin: 0; }
-        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        button { width: 100%; background: #007bff; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 16px; margin-top: 10px; cursor: pointer; }
-        button:active { background: #0056b3; }
-        #result { margin-top: 20px; line-height: 1.6; white-space: pre-wrap; background: #f9f9f9; padding: 10px; border-radius: 8px; }
-        input[type="text"] { width: 100%; padding: 12px; box-sizing: border-box; margin-top: 15px; border: 1px solid #ccc; border-radius: 8px; }
+        :root { --primary: #2563eb; --primary-dark: #1d4ed8; --success: #16a34a; --bg: #f1f5f9; }
+        body { font-family: Tahoma, Arial, sans-serif; padding: 15px; background: var(--bg); margin: 0; color: #1e293b; }
+        .card { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); max-width: 600px; margin: auto; }
+        h3 { margin-top: 0; color: #0f172a; text-align: center; }
+        
+        /* تنسيق رفع الصورة والمعاينة */
+        .upload-box { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 15px; text-align: center; background: #f8fafc; cursor: pointer; display: block; transition: 0.2s; }
+        .upload-box:hover { border-color: var(--primary); background: #eff6ff; }
+        input[type="file"] { display: none; }
+        #imagePreview { max-width: 100%; max-height: 220px; border-radius: 8px; margin-top: 10px; display: none; margin-left: auto; margin-right: auto; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+        
+        /* تنسيق القائمة والأزرار */
+        select, input[type="text"] { width: 100%; padding: 12px; box-sizing: border-box; margin-top: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 15px; font-family: inherit; background: white; }
+        button { width: 100%; background: var(--primary); color: white; border: none; padding: 13px; border-radius: 10px; font-size: 16px; font-weight: bold; margin-top: 12px; cursor: pointer; transition: 0.2s; }
+        button:active { background: var(--primary-dark); transform: scale(0.99); }
+        button:disabled { background: #94a3b8; cursor: not-allowed; }
+        
+        .action-row { display: flex; gap: 8px; margin-top: 10px; }
+        .btn-secondary { background: #64748b; font-size: 14px; padding: 10px; }
+        .btn-copy { background: #0ea5e9; font-size: 14px; padding: 10px; }
+
+        /* تنسيق صندوق النتائج والمحادثة */
+        #resultContainer { margin-top: 20px; display: none; }
+        .chat-box { background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0; max-height: 400px; overflow-y: auto; line-height: 1.6; }
+        .msg-ai { background: white; padding: 12px; border-radius: 10px; border-right: 4px solid var(--primary); margin-bottom: 10px; white-space: pre-wrap; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .msg-user { background: #dcfce7; padding: 10px 12px; border-radius: 10px; border-left: 4px solid var(--success); margin-bottom: 10px; font-weight: bold; color: #14532d; }
+        .loading { text-align: center; color: var(--primary); font-weight: bold; padding: 10px; }
     </style>
 </head>
 <body>
     <div class="card">
         <h3>📸 صوّر الامتحان للحل والمناقشة</h3>
+        
+        <label for="cameraInput" class="upload-box" id="uploadLabel">
+            <span>📷 اضغط هنا لتصوير الورقة أو اختيار صورة</span>
+            <img id="imagePreview" alt="معاينة الامتحان">
+        </label>
         <input type="file" id="cameraInput" accept="image/*" capture="environment">
-        <button onclick="solveExam()">حل الامتحان الآن</button>
 
-        <div id="result">النتيجة ستظهر هنا...</div>
+        <select id="solveMode">
+            <option value="detailed">📝 حل تفصيلي مع شرح مبسط</option>
+            <option value="fast">⚡ الإجابات النهائية فقط (مراجعة سريعة)</option>
+            <option value="summary">💡 شرح وتلخيص أفكار الأسئلة</option>
+        </select>
+
+        <button id="solveBtn" onclick="solveExam()">حل الامتحان الآن</button>
+
+        <div id="resultContainer">
+            <div class="action-row">
+                <button class="btn-copy" onclick="copyResult()">📋 نسخ الحل</button>
+                <button class="btn-secondary" onclick="resetApp()">🔄 امتحان جديد</button>
+            </div>
+            <div class="chat-box" id="chatBox"></div>
+        </div>
 
         <div id="chatSection" style="display:none;">
-            <input type="text" id="questionInput" placeholder="اسأل عن أي خطوة غير مفهومة...">
-            <button onclick="askQuestion()" style="background:#28a745;">اسأل الذكاء الاصطناعي</button>
+            <input type="text" id="questionInput" placeholder="اسأل عن أي خطوة غير مفهومة..." onkeypress="if(event.key==='Enter') askQuestion()">
+            <button id="askBtn" onclick="askQuestion()" style="background: var(--success);">إرسال السؤال للمساعد 💬</button>
         </div>
     </div>
 
@@ -56,9 +95,14 @@
                     canvas.height = height;
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, width, height);
-                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.75);
                     base64Image = compressedDataUrl.split(',')[1];
                     imageMimeType = "image/jpeg";
+
+                    // إظهار معاينة الصورة
+                    const preview = document.getElementById('imagePreview');
+                    preview.src = compressedDataUrl;
+                    preview.style.display = 'block';
                 };
                 img.src = e.target.result;
             };
@@ -84,48 +128,65 @@
             return data.candidates[0].content.parts[0].text;
         }
 
+        function getPromptByMode() {
+            const mode = document.getElementById('solveMode').value;
+            if (mode === "fast") return "استخرج الأسئلة من هذه الصورة وأعطني رقم السؤال والإجابة النهائية الصحيحة فقط باختصار شديد باللغة العربية.";
+            if (mode === "summary") return "اشرح القواعد والأفكار الأساسية التي يدور حولها هذا الامتحان في الصورة بأسلوب مبسط باللغة العربية.";
+            return "استخرج الأسئلة من هذه الصورة وحلها بالتفصيل مع شرح مبسط لخطوات الحل باللغة العربية.";
+        }
+
         async function solveExam() {
             if (!base64Image) return alert("من فضلك التقط صورة أو اخترها أولاً!");
-            const resultDiv = document.getElementById('result');
-            resultDiv.innerText = "⏳ جاري قراءة الورقة وحل الأسئلة...";
+            
+            const resultContainer = document.getElementById('resultContainer');
+            const chatBox = document.getElementById('chatBox');
+            const solveBtn = document.getElementById('solveBtn');
+            
+            resultContainer.style.display = "block";
+            chatBox.innerHTML = `<div class="loading">⏳ جاري قراءة الورقة وحل الأسئلة...</div>`;
+            solveBtn.disabled = true;
 
             conversationHistory = [{
                 role: "user",
                 parts: [
-                    { text: "استخرج الأسئلة من هذه الصورة وحلها بالتفصيل مع شرح مبسط باللغة العربية." },
+                    { text: getPromptByMode() },
                     { inline_data: { mime_type: imageMimeType, data: base64Image } }
                 ]
             }];
 
             try {
                 const reply = await callGemini(conversationHistory);
-                resultDiv.innerText = reply;
+                chatBox.innerHTML = `<div class="msg-ai">${escapeHTML(reply)}</div>`;
                 conversationHistory.push({ role: "model", parts: [{ text: reply }] });
                 document.getElementById('chatSection').style.display = "block";
             } catch (error) {
-                resultDiv.innerText = "❌ حدث خطأ: " + error.message;
+                chatBox.innerHTML = `<div class="msg-ai" style="border-color:red; color:red;">❌ حدث خطأ: ${error.message}</div>`;
+            } finally {
+                solveBtn.disabled = false;
             }
         }
 
         async function askQuestion() {
             const qInput = document.getElementById('questionInput');
+            const askBtn = document.getElementById('askBtn');
             const question = qInput.value.trim();
             if (!question) return;
 
-            const resultDiv = document.getElementById('result');
-            resultDiv.innerText += `\n\n🧑‍🎓 أنت: ${question}\n⏳ جاري الرد...`;
+            const chatBox = document.getElementById('chatBox');
+            chatBox.innerHTML += `<div class="msg-user">🧑‍🎓 أنت: ${escapeHTML(question)}</div>`;
+            const loadingId = "load_" + Date.now();
+            chatBox.innerHTML += `<div class="loading" id="${loadingId}">⏳ جاري التفكير...</div>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+            
             qInput.value = "";
+            askBtn.disabled = true;
 
             conversationHistory.push({ role: "user", parts: [{ text: question }] });
 
             try {
                 const reply = await callGemini(conversationHistory);
-                resultDiv.innerText += `\n\n🤖 المساعد:\n${reply}`;
+                document.getElementById(loadingId).remove();
+                chatBox.innerHTML += `<div class="msg-ai">🤖 <b>المساعد:</b>\n${escapeHTML(reply)}</div>`;
                 conversationHistory.push({ role: "model", parts: [{ text: reply }] });
             } catch (error) {
-                resultDiv.innerText += "\n❌ تعذر إرسال السؤال: " + error.message;
-            }
-        }
-    </script>
-</body>
-</html>
+                document.getElementById(loadingId).remove();
