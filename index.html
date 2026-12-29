@@ -2,191 +2,163 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>حل الامتحانات بالذكاء الاصطناعي</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>مساعد الامتحانات الذكي</title>
     <link rel="manifest" href="/manifest.json">
+    <link href="https://googleapis.com" rel="stylesheet">
     <style>
-        :root { --primary: #2563eb; --primary-dark: #1d4ed8; --success: #16a34a; --bg: #f1f5f9; }
-        body { font-family: Tahoma, Arial, sans-serif; padding: 15px; background: var(--bg); margin: 0; color: #1e293b; }
-        .card { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); max-width: 600px; margin: auto; }
-        h3 { margin-top: 0; color: #0f172a; text-align: center; }
+        :root {
+            --primary: #2563eb;
+            --primary-light: #eff6ff;
+            --success: #16a34a;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --font-size: 15px;
+        }
+        body.dark {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --primary-light: #1e3a8a;
+        }
+        * { box-sizing: border-box; font-family: 'Cairo', Tahoma, sans-serif; }
+        body { margin: 0; padding: 0 0 80px 0; background: var(--bg); color: var(--text); transition: 0.3s; font-size: var(--font-size); }
         
-        /* تنسيق رفع الصورة والمعاينة */
-        .upload-box { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 15px; text-align: center; background: #f8fafc; cursor: pointer; display: block; transition: 0.2s; }
-        .upload-box:hover { border-color: var(--primary); background: #eff6ff; }
-        input[type="file"] { display: none; }
-        #imagePreview { max-width: 100%; max-height: 220px; border-radius: 8px; margin-top: 10px; display: none; margin-left: auto; margin-right: auto; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
-        
-        /* تنسيق القائمة والأزرار */
-        select, input[type="text"] { width: 100%; padding: 12px; box-sizing: border-box; margin-top: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 15px; font-family: inherit; background: white; }
-        button { width: 100%; background: var(--primary); color: white; border: none; padding: 13px; border-radius: 10px; font-size: 16px; font-weight: bold; margin-top: 12px; cursor: pointer; transition: 0.2s; }
-        button:active { background: var(--primary-dark); transform: scale(0.99); }
-        button:disabled { background: #94a3b8; cursor: not-allowed; }
-        
-        .action-row { display: flex; gap: 8px; margin-top: 10px; }
-        .btn-secondary { background: #64748b; font-size: 14px; padding: 10px; }
-        .btn-copy { background: #0ea5e9; font-size: 14px; padding: 10px; }
+        /* الهيدر العلوي */
+        .header { background: var(--card); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .header h2 { margin: 0; font-size: 18px; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+        .theme-btn { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 20px; cursor: pointer; font-size: 13px; }
 
-        /* تنسيق صندوق النتائج والمحادثة */
-        #resultContainer { margin-top: 20px; display: none; }
-        .chat-box { background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0; max-height: 400px; overflow-y: auto; line-height: 1.6; }
-        .msg-ai { background: white; padding: 12px; border-radius: 10px; border-right: 4px solid var(--primary); margin-bottom: 10px; white-space: pre-wrap; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-        .msg-user { background: #dcfce7; padding: 10px 12px; border-radius: 10px; border-left: 4px solid var(--success); margin-bottom: 10px; font-weight: bold; color: #14532d; }
-        .loading { text-align: center; color: var(--primary); font-weight: bold; padding: 10px; }
+        /* الحاوية والصفحات */
+        .container { max-width: 600px; margin: 15px auto; padding: 0 15px; }
+        .page { display: none; animation: fadeIn 0.3s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: var(--card); padding: 18px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.04); border: 1px solid var(--border); margin-bottom: 15px; }
+        
+        /* تبويبات الإدخال (صورة أو نص) */
+        .input-tabs { display: flex; gap: 8px; margin-bottom: 15px; background: var(--bg); padding: 5px; border-radius: 12px; }
+        .tab-btn { flex: 1; padding: 8px; border: none; background: transparent; color: var(--text-muted); font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+        .tab-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+
+        .upload-box { border: 2px dashed var(--primary); border-radius: 14px; padding: 25px 15px; text-align: center; background: var(--primary-light); cursor: pointer; display: block; transition: 0.2s; }
+        input[type="file"] { display: none; }
+        #imagePreview { max-width: 100%; max-height: 220px; border-radius: 10px; margin: 10px auto 0; display: none; }
+        
+        textarea, select, input[type="text"] { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text); font-size: inherit; margin-top: 10px; outline: none; }
+        textarea:focus, input[type="text"]:focus { border-color: var(--primary); }
+
+        .btn-main { width: 100%; background: var(--primary); color: white; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: bold; margin-top: 15px; cursor: pointer; box-shadow: 0 4px 12px rgba(37,99,235,0.25); }
+        .btn-main:disabled { background: #94a3b8; box-shadow: none; }
+
+        /* منطقة النتائج والدردشة */
+        .action-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+        .btn-sm { flex: 1; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-weight: 600; cursor: pointer; font-size: 13px; }
+        
+        .chat-box { max-height: 450px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .msg-ai { background: var(--bg); padding: 14px; border-radius: 14px; border-right: 4px solid var(--primary); line-height: 1.7; white-space: pre-wrap; }
+        .msg-user { background: var(--primary); color: white; padding: 10px 14px; border-radius: 14px; align-self: flex-start; max-width: 85%; }
+        
+        .chat-input-group { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
+        .chat-input-group input { margin-top: 0; flex: 1; }
+        .icon-btn { width: 46px; height: 46px; border-radius: 12px; border: none; background: var(--success); color: white; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .mic-btn { background: #f59e0b; }
+        .mic-btn.recording { background: #ef4444; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+
+        /* سجل الامتحانات */
+        .history-item { padding: 12px; border-bottom: 1px solid var(--border); cursor: pointer; }
+        .history-item:last-child { border-bottom: none; }
+        .history-date { font-size: 12px; color: var(--text-muted); }
+        .history-preview { font-weight: 600; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+        /* شريط التنقل السفلي */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); display: flex; justify-content: space-around; padding: 10px 0; border-top: 1px solid var(--border); z-index: 100; }
+        .nav-item { background: none; border: none; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; font-size: 12px; font-weight: bold; cursor: pointer; gap: 4px; }
+        .nav-item.active { color: var(--primary); }
+        .nav-icon { font-size: 20px; }
     </style>
 </head>
 <body>
-    <div class="card">
-        <h3>📸 صوّر الامتحان للحل والمناقشة</h3>
-        
-        <label for="cameraInput" class="upload-box" id="uploadLabel">
-            <span>📷 اضغط هنا لتصوير الورقة أو اختيار صورة</span>
-            <img id="imagePreview" alt="معاينة الامتحان">
-        </label>
-        <input type="file" id="cameraInput" accept="image/*" capture="environment">
 
-        <select id="solveMode">
-            <option value="detailed">📝 حل تفصيلي مع شرح مبسط</option>
-            <option value="fast">⚡ الإجابات النهائية فقط (مراجعة سريعة)</option>
-            <option value="summary">💡 شرح وتلخيص أفكار الأسئلة</option>
-        </select>
-
-        <button id="solveBtn" onclick="solveExam()">حل الامتحان الآن</button>
-
-        <div id="resultContainer">
-            <div class="action-row">
-                <button class="btn-copy" onclick="copyResult()">📋 نسخ الحل</button>
-                <button class="btn-secondary" onclick="resetApp()">🔄 امتحان جديد</button>
-            </div>
-            <div class="chat-box" id="chatBox"></div>
-        </div>
-
-        <div id="chatSection" style="display:none;">
-            <input type="text" id="questionInput" placeholder="اسأل عن أي خطوة غير مفهومة..." onkeypress="if(event.key==='Enter') askQuestion()">
-            <button id="askBtn" onclick="askQuestion()" style="background: var(--success);">إرسال السؤال للمساعد 💬</button>
-        </div>
+    <div class="header">
+        <h2>🎓 Exam AI Pro</h2>
+        <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">🌙 الوضع الليلي</button>
     </div>
 
-    <script>
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/sw.js');
-        }
+    <div class="container">
+        <!-- الصفحة 1: حل الامتحان -->
+        <div id="page-home" class="page active">
+            <div class="card">
+                <div class="input-tabs">
+                    <button class="tab-btn active" onclick="switchInputType('image', this)">📸 تصوير ورقة</button>
+                    <button class="tab-btn" onclick="switchInputType('text', this)">✍️ كتابة سؤال</button>
+                </div>
 
-        let base64Image = "";
-        let imageMimeType = "image/jpeg";
-        let conversationHistory = [];
+                <div id="imageInputArea">
+                    <label for="cameraInput" class="upload-box">
+                        <div style="font-size: 28px; margin-bottom: 5px;">📷</div>
+                        <b>اضغط لالتقاط صورة الامتحان أو اختيارها</b>
+                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">يدعم جميع المواد والخطوط</div>
+                        <img id="imagePreview" alt="معاينة">
+                    </label>
+                    <input type="file" id="cameraInput" accept="image/*" capture="environment">
+                </div>
 
-        document.getElementById('cameraInput').addEventListener('change', function(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const img = new Image();
-                img.onload = function() {
-                    const canvas = document.createElement('canvas');
-                    const MAX_WIDTH = 1280;
-                    let width = img.width;
-                    let height = img.height;
-                    if (width > MAX_WIDTH) {
-                        height *= MAX_WIDTH / width;
-                        width = MAX_WIDTH;
-                    }
-                    canvas.width = width;
-                    canvas.height = height;
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, width, height);
-                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.75);
-                    base64Image = compressedDataUrl.split(',')[1];
-                    imageMimeType = "image/jpeg";
+                <div id="textInputArea" style="display:none;">
+                    <textarea id="directTextInput" rows="4" placeholder="اكتب أو الصق نص السؤال هنا..."></textarea>
+                </div>
 
-                    // إظهار معاينة الصورة
-                    const preview = document.getElementById('imagePreview');
-                    preview.src = compressedDataUrl;
-                    preview.style.display = 'block';
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        });
+                <select id="solveMode">
+                    <option value="detailed">📝 حل تفصيلي مع شرح الخطوات</option>
+                    <option value="fast">⚡ الإجابة النهائية فقط (مراجعة سريعة)</option>
+                    <option value="quiz">🧠 اختبرني (اصنع لي أسئلة مشابهة)</option>
+                </select>
 
-        async function callGemini(contents) {
-            const response = await fetch("/api/gemini", {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ contents: contents })
-            });
-            const text = await response.text();
-            let data;
-            try {
-                data = JSON.parse(text);
-            } catch (e) {
-                throw new Error("استجابة غير متوقعة من السيرفر");
-            }
-            if (!response.ok) {
-                throw new Error(data.error?.message || "خطأ في الاتصال بالسيرفر");
-            }
-            return data.candidates[0].content.parts[0].text;
-        }
+                <button id="solveBtn" class="btn-main" onclick="solveExam()">✨ ابدأ الحل الآن</button>
+            </div>
 
-        function getPromptByMode() {
-            const mode = document.getElementById('solveMode').value;
-            if (mode === "fast") return "استخرج الأسئلة من هذه الصورة وأعطني رقم السؤال والإجابة النهائية الصحيحة فقط باختصار شديد باللغة العربية.";
-            if (mode === "summary") return "اشرح القواعد والأفكار الأساسية التي يدور حولها هذا الامتحان في الصورة بأسلوب مبسط باللغة العربية.";
-            return "استخرج الأسئلة من هذه الصورة وحلها بالتفصيل مع شرح مبسط لخطوات الحل باللغة العربية.";
-        }
+            <div id="resultCard" class="card" style="display:none;">
+                <div class="action-bar">
+                    <button class="btn-sm" onclick="copyResult()">📋 نسخ</button>
+                    <button class="btn-sm" onclick="shareResult()">📤 مشاركة</button>
+                    <button class="btn-sm" onclick="resetApp()" style="color:#ef4444;">🔄 جديد</button>
+                </div>
 
-        async function solveExam() {
-            if (!base64Image) return alert("من فضلك التقط صورة أو اخترها أولاً!");
-            
-            const resultContainer = document.getElementById('resultContainer');
-            const chatBox = document.getElementById('chatBox');
-            const solveBtn = document.getElementById('solveBtn');
-            
-            resultContainer.style.display = "block";
-            chatBox.innerHTML = `<div class="loading">⏳ جاري قراءة الورقة وحل الأسئلة...</div>`;
-            solveBtn.disabled = true;
+                <div class="chat-box" id="chatBox"></div>
 
-            conversationHistory = [{
-                role: "user",
-                parts: [
-                    { text: getPromptByMode() },
-                    { inline_data: { mime_type: imageMimeType, data: base64Image } }
-                ]
-            }];
+                <div class="chat-input-group">
+                    <button class="icon-btn mic-btn" id="micBtn" onclick="startVoiceInput()" title="اسأل بصوتك">🎤</button>
+                    <input type="text" id="questionInput" placeholder="ناقش المساعد في الحل..." onkeypress="if(event.key==='Enter') askQuestion()">
+                    <button class="icon-btn" id="askBtn" onclick="askQuestion()">➤</button>
+                </div>
+            </div>
+        </div>
 
-            try {
-                const reply = await callGemini(conversationHistory);
-                chatBox.innerHTML = `<div class="msg-ai">${escapeHTML(reply)}</div>`;
-                conversationHistory.push({ role: "model", parts: [{ text: reply }] });
-                document.getElementById('chatSection').style.display = "block";
-            } catch (error) {
-                chatBox.innerHTML = `<div class="msg-ai" style="border-color:red; color:red;">❌ حدث خطأ: ${error.message}</div>`;
-            } finally {
-                solveBtn.disabled = false;
-            }
-        }
+        <!-- الصفحة 2: سجل الامتحانات -->
+        <div id="page-history" class="page">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <h3 style="margin:0;">📚 الامتحانات السابقة</h3>
+                    <button class="btn-sm" style="flex:none; color:#ef4444;" onclick="clearHistory()">مسح السجل</button>
+                </div>
+                <div id="historyList"></div>
+            </div>
+        </div>
 
-        async function askQuestion() {
-            const qInput = document.getElementById('questionInput');
-            const askBtn = document.getElementById('askBtn');
-            const question = qInput.value.trim();
-            if (!question) return;
-
-            const chatBox = document.getElementById('chatBox');
-            chatBox.innerHTML += `<div class="msg-user">🧑‍🎓 أنت: ${escapeHTML(question)}</div>`;
-            const loadingId = "load_" + Date.now();
-            chatBox.innerHTML += `<div class="loading" id="${loadingId}">⏳ جاري التفكير...</div>`;
-            chatBox.scrollTop = chatBox.scrollHeight;
-            
-            qInput.value = "";
-            askBtn.disabled = true;
-
-            conversationHistory.push({ role: "user", parts: [{ text: question }] });
-
-            try {
-                const reply = await callGemini(conversationHistory);
-                document.getElementById(loadingId).remove();
-                chatBox.innerHTML += `<div class="msg-ai">🤖 <b>المساعد:</b>\n${escapeHTML(reply)}</div>`;
-                conversationHistory.push({ role: "model", parts: [{ text: reply }] });
-            } catch (error) {
-                document.getElementById(loadingId).remove();
+        <!-- الصفحة 3: الإعدادات -->
+        <div id="page-settings" class="page">
+            <div class="card">
+                <h3 style="margin-top:0;">⚙️ إعدادات التطبيق</h3>
+                <label><b>حجم خط القراءة:</b></label>
+                <select id="fontSizeSelect" onchange="changeFontSize(this.value)">
+                    <option value="14px">صغير</option>
+                    <option value="15px" selected>متوسط (افتراضي)</option>
+                    <option value="18px">كبير (مريح للعين)</option>
+                </select>
